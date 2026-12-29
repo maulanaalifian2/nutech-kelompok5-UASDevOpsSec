@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NuTech Digital — E-Commerce</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 2rem 1rem;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.5rem; color: var(--accent); }
+    .badge {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .category { font-size: 0.75rem; color: var(--accent); text-transform: uppercase; }
+    .price { font-weight: 700; font-size: 1.1rem; }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    button {
+      margin-top: auto;
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 0.5rem;
+      padding: 0.6rem 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+    }
+    .panel h2 { font-size: 1.1rem; margin-bottom: 0.75rem; }
+    #status-msg { margin-bottom: 1rem; font-size: 0.9rem; color: var(--accent); }
+    ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+    li { font-size: 0.9rem; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>NuTech Digital Store</h1>
+        <p class="meta">Capstone DevOpsSec Microservice Target</p>
+      </div>
+      <span id="health-badge" class="badge">Checking health...</span>
+    </header>
+
+    <div id="status-msg"></div>
+    <section id="product-grid" class="grid"></section>
+
+    <section class="panel">
+      <h2>Riwayat Pesanan</h2>
+      <ul id="order-list"></ul>
+    </section>
+  </div>
+
+  <script>
+    const formatIDR = (val) =>
+      new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(val);
+
+    async function loadHealth() {
+      const badge = document.getElementById('health-badge');
+      try {
+        const res = await fetch('/health');
+        const data = await res.json();
+        badge.textContent = `Healthy (${data.environment} v${data.version})`;
+      } catch {
+        badge.textContent = 'Offline';
+      }
+    }
+
+    async function loadProducts() {
+      const grid = document.getElementById('product-grid');
+      grid.replaceChildren();
+      const res = await fetch('/api/products');
+      const { data } = await res.json();
+
+      data.forEach((product) => {
+        const card = document.createElement('article');
+        card.className = 'card';
+
+        const cat = document.createElement('span');
+        cat.className = 'category';
+        cat.textContent = product.category;
+
+        const title = document.createElement('h3');
+        title.textContent = product.name;
+
+        const desc = document.createElement('p');
+        desc.className = 'meta';
+        desc.textContent = product.description;
+
+        const price = document.createElement('p');
+        price.className = 'price';
+        price.textContent = formatIDR(product.price);
+
+        const stock = document.createElement('p');
+        stock.className = 'meta';
+        stock.textContent = `Stok: ${product.stock}`;
+
+        const btn = document.createElement('button');
+        btn.textContent = product.stock > 0 ? 'Beli 1 Unit' : 'Stok Habis';
+        btn.disabled = product.stock <= 0;
+        btn.addEventListener('click', () => placeOrder(product.id));
+
+        card.append(cat, title, desc, price, stock, btn);
+        grid.appendChild(card);
+      });
+    }
+
+    async function loadOrders() {
+      const list = document.getElementById('order-list');
+      list.replaceChildren();
+      const res = await fetch('/api/orders');
+      const { data } = await res.json();
+
+      if (data.length === 0) {
+        const li = document.createElement('li');
+        li.textContent = 'Belum ada pesanan.';
+        list.appendChild(li);
+        return;
+      }
+
+      data.forEach((order) => {
+        const li = document.createElement('li');
+        li.textContent = `#${order.id} — ${order.customerName} membeli ${order.quantity}x ${order.productName} (${formatIDR(order.totalPrice)})`;
+        list.appendChild(li);
+      });
+    }
+
+    async function placeOrder(productId) {
+      const msg = document.getElementById('status-msg');
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId, quantity: 1, customerName: 'Demo User' }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        msg.textContent = `Gagal: ${body.error}`;
+        return;
+      }
+      msg.textContent = `Berhasil membuat pesanan #${body.data.id}`;
+      await Promise.all([loadProducts(), loadOrders()]);
+    }
+
+    loadHealth();
+    loadProducts();
+    loadOrders();
+  </script>
+</body>
+</html>

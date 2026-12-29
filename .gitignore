@@ -1,0 +1,12 @@
+node_modules/
+coverage/
+dist/
+build/
+.venv/
+.env
+.env.*
+*.vault_pass
+*.log
+*.pem
+*.key
+.DS_Store
