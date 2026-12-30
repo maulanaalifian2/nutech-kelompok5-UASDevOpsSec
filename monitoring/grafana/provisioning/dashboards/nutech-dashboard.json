@@ -1,0 +1,75 @@
+{
+  "title": "NuTech DevSecOps Monitoring",
+  "uid": "nutech-monitoring",
+  "timezone": "browser",
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "title": "1. Service Uptime / Availability",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "up{job=\"nutech-app\"}", "legendFormat": "{{job}}" }]
+    },
+    {
+      "id": 2,
+      "title": "2. CPU Usage per Container (%)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 9, "x": 6, "y": 0 },
+      "targets": [{ "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name!=\"\"}[1m])) * 100", "legendFormat": "{{name}}" }]
+    },
+    {
+      "id": 3,
+      "title": "3. Memory Usage per Container (MB)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 9, "x": 15, "y": 0 },
+      "targets": [{ "expr": "container_memory_usage_bytes{name!=\"\"} / 1024 / 1024", "legendFormat": "{{name}}" }]
+    },
+    {
+      "id": 4,
+      "title": "4. Disk I/O Throughput (Bytes/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 6 },
+      "targets": [
+        { "expr": "rate(node_disk_read_bytes_total[1m])", "legendFormat": "Read {{device}}" },
+        { "expr": "rate(node_disk_written_bytes_total[1m])", "legendFormat": "Write {{device}}" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "5. HTTP Request Rate (req/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 6 },
+      "targets": [{ "expr": "sum(rate(http_requests_total[1m]))", "legendFormat": "Total req/s" }]
+    },
+    {
+      "id": 6,
+      "title": "6. HTTP Error Rate 4xx & 5xx (req/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 6 },
+      "targets": [
+        { "expr": "sum(rate(http_requests_total{status_code=~\"4..\"}[1m]))", "legendFormat": "4xx" },
+        { "expr": "sum(rate(http_requests_total{status_code=~\"5..\"}[1m]))", "legendFormat": "5xx" }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "7. Response Time Percentiles (p50 / p95 / p99)",
+      "type": "timeseries",
+      "gridPos": { "h": 7, "w": 16, "x": 0, "y": 12 },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p50" },
+        { "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[1m])) by (le))", "legendFormat": "p99" }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "8. Active Connections",
+      "type": "stat",
+      "gridPos": { "h": 7, "w": 8, "x": 16, "y": 12 },
+      "targets": [{ "expr": "http_active_connections", "legendFormat": "Active Connections" }]
+    }
+  ]
+}
