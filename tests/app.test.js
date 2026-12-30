@@ -103,4 +103,10 @@ describe('NuTech Digital E-Commerce API', () => {
     expect(res.headers['x-frame-options']).toBe('DENY');
     expect(res.headers['referrer-policy']).toBe('no-referrer');
   });
+    test('POST /api/orders rejects oversized body', async () => {
+    const res = await request(app)
+      .post('/api/orders')
+      .send({ customerName: 'a'.repeat(20000) });
+    expect(res.statusCode).toBe(413);
+  });
 });
