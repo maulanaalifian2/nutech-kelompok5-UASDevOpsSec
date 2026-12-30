@@ -11,6 +11,14 @@ const store = require('./store');
 
 const app = express();
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+  });
+  next();
+});
 app.use(express.json());
 
 // Request instrumentation and structured logging middleware
