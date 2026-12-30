@@ -79,6 +79,17 @@ pipeline {
                 }
             }
         }
+        stage('9. Deploy Production') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: 'ansible-ssh-key', keyFileVariable: 'SSH_KEY')]) {
+                    sh '''
+                        ansible-playbook -i ansible/inventory/production ansible/deploy.yml \
+                          --private-key "$SSH_KEY" -e image_tag="$BUILD_NUMBER"
+                    '''
+                }
+                sh 'sh ci/healthcheck.sh http://172.16.14.48:8082/health'
+            }
+        }
     }
 
     post {
