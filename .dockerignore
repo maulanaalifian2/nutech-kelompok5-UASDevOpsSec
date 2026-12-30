@@ -1,0 +1,11 @@
+node_modules
+coverage
+.git
+.env
+.env.*
+tests
+docs
+ansible
+elk
+npm-debug.log*
+.DS_Store
