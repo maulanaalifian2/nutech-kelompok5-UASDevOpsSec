@@ -1,0 +1,2 @@
+[production]
+production-server ansible_host=PRODUCTION_SERVER_IP ansible_user=ubuntu

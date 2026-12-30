@@ -1,0 +1,65 @@
+
+---
+- name: Deploy Nutech Application
+  hosts: all
+  become: true
+  gather_facts: true
+
+  vars:
+    app_repo: "https://github.com/maulanaalifian2/nutech-kelompok5-UASDevOpsSec.git"
+    app_branch: "develop"
+    app_directory: "/opt/nutech"
+
+  tasks:
+    - name: Clone or update application repository
+      ansible.builtin.git:
+        repo: "{{ app_repo }}"
+        dest: "{{ app_directory }}"
+        version: "{{ app_branch }}"
+      register: repo_result
+
+    - name: Create application environment file
+      ansible.builtin.copy:
+        dest: "{{ app_directory }}/.env"
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          POSTGRES_USER={{ postgres_user }}
+          POSTGRES_PASSWORD={{ db_password }}
+          POSTGRES_DB={{ db_name }}
+          DEPLOY_ENV={{ deploy_env }}
+          APP_VERSION={{ app_version }}
+      no_log: true
+
+    - name: Create Ansible Compose override
+      ansible.builtin.copy:
+        dest: "{{ app_directory }}/docker-compose.ansible.yml"
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          services:
+            app:
+              environment:
+                - DB_HOST={{ db_host }}
+                - DB_PORT={{ db_port }}
+                - POSTGRES_USER=${POSTGRES_USER}
+                - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+                - POSTGRES_DB=${POSTGRES_DB}
+                - DEPLOY_ENV=${DEPLOY_ENV}
+                - APP_VERSION=${APP_VERSION}
+
+    - name: Start application stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ app_directory }}"
+        files:
+          - docker-compose.yml
+          - docker-compose.ansible.yml
+        state: present
+        build: "{{ 'always' if repo_result.changed else 'policy' }}"
+        pull: missing
+        recreate: auto
+        wait: true
+        wait_timeout: 180
+        timeout: 30
