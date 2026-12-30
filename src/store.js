@@ -57,7 +57,7 @@ function getProductById(id) {
   return products.find((p) => p.id === numId) || null;
 }
 
-function createOrder({ productId, quantity, customerName }) {
+function validateOrder({ quantity, customerName }) {
   const qty = quantity;
   if (!Number.isInteger(qty) || qty <= 0 || qty > 100) {
     return { error: 'Quantity must be an integer between 1 and 100', status: 400 };
@@ -68,6 +68,15 @@ function createOrder({ productId, quantity, customerName }) {
   if (customerName.trim().length > 50) {
     return { error: 'Customer name is too long', status: 400 };
   }
+  return null;
+}
+
+function createOrder({ productId, quantity, customerName }) {
+  const invalid = validateOrder({ quantity, customerName });
+  if (invalid) {
+    return invalid;
+  }
+  const qty = quantity;
 
   const product = getProductById(productId);
   if (!product) {
@@ -96,6 +105,8 @@ function getAllOrders() {
 }
 
 module.exports = {
+  initialProducts,
+  validateOrder,
   resetStore,
   getAllProducts,
   getProductById,

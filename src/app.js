@@ -7,7 +7,8 @@ const {
   httpRequestDurationSeconds,
   activeConnections,
 } = require('./metrics');
-const store = require('./store');
+// PostgreSQL jika DB_HOST diisi, selain itu data disimpan di memori
+const store = process.env.DB_HOST ? require('./pgStore') : require('./store');
 
 const app = express();
 app.disable('x-powered-by');
@@ -78,34 +79,54 @@ app.get('/health', (req, res) => {
   });
 });
 
-app.get('/metrics', async (req, res) => {
-  res.set('Content-Type', register.contentType);
-  res.status(200).send(await register.metrics());
-});
-
-app.get('/api/products', (req, res) => {
-  const products = store.getAllProducts(req.query.category);
-  res.status(200).json({ data: products });
-});
-
-app.get('/api/products/:id', (req, res) => {
-  const product = store.getProductById(req.params.id);
-  if (!product) {
-    return res.status(404).json({ error: 'Product not found' });
+app.get('/metrics', async (req, res, next) => {
+  try {
+    res.set('Content-Type', register.contentType);
+    res.status(200).send(await register.metrics());
+  } catch (err) {
+    next(err);
   }
-  return res.status(200).json({ data: product });
 });
 
-app.get('/api/orders', (req, res) => {
-  res.status(200).json({ data: store.getAllOrders() });
-});
-
-app.post('/api/orders', (req, res) => {
-  const result = store.createOrder(req.body || {});
-  if (result.error) {
-    return res.status(result.status).json({ error: result.error });
+app.get('/api/products', async (req, res, next) => {
+  try {
+    const products = await store.getAllProducts(req.query.category);
+    res.status(200).json({ data: products });
+  } catch (err) {
+    next(err);
   }
-  return res.status(201).json({ data: result.order });
+});
+
+app.get('/api/products/:id', async (req, res, next) => {
+  try {
+    const product = await store.getProductById(req.params.id);
+    if (!product) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+    return res.status(200).json({ data: product });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/api/orders', async (req, res, next) => {
+  try {
+    res.status(200).json({ data: await store.getAllOrders() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/orders', async (req, res, next) => {
+  try {
+    const result = await store.createOrder(req.body || {});
+    if (result.error) {
+      return res.status(result.status).json({ error: result.error });
+    }
+    return res.status(201).json({ data: result.order });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Endpoint for simulating 500 error during monitoring/alerting demos
@@ -118,6 +139,17 @@ app.get('/api/simulate-error', (req, res) => {
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Endpoint not found' });
+});
+
+app.use((err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+  const status = err.status || 500;
+  if (status >= 500) {
+    logger.error('Request failed', { url: req.originalUrl, error: err.message });
+  }
+  return res.status(status).json({ error: status >= 500 ? 'Internal server error' : 'Bad request' });
 });
 
 module.exports = app;
