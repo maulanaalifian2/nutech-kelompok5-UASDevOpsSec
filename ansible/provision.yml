@@ -1,0 +1,37 @@
+
+---
+- name: Provisioning Ubuntu Server for Nutech Application
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Update APT package cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install Docker, Python, and Jenkins Agent dependencies
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+          - python3
+          - python3-pip
+          - python3-docker
+          - openjdk-17-jre-headless
+          - git
+          - curl
+          - ca-certificates
+        state: present
+
+    - name: Ensure Docker service is running and enabled
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Add deployment user to Docker group
+      ansible.builtin.user:
+        name: "{{ ansible_user | default('ubuntu') }}"
+        groups: docker
+        append: true

@@ -1,0 +1,8 @@
+---
+deploy_env: staging
+app_port: 3000
+app_version: "1.0.0"
+db_name: nutech_staging
+db_host: db
+db_port: 5432
+postgres_user: nutech

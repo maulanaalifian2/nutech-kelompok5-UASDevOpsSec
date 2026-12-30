@@ -1,0 +1,2 @@
+[staging]
+staging-server ansible_host=STAGING_SERVER_IP ansible_user=ubuntu
