@@ -72,6 +72,13 @@ pipeline {
                 sh 'sh ci/healthcheck.sh http://172.16.14.48:8081/health'
             }
         }
+        stage('8. Production Gate') {
+            steps {
+                timeout(time: 1, unit: 'HOURS') {
+                    input message: 'Approve deploy ke Production?'
+                }
+            }
+        }
     }
 
     post {
