@@ -72,7 +72,7 @@ describe('NuTech Digital E-Commerce API', () => {
 
     const noStock = await request(app)
       .post('/api/orders')
-      .send({ productId: 4, quantity: 999, customerName: 'Budi' });
+      .send({ productId: 4, quantity: 10, customerName: 'Budi' });
     expect(noStock.statusCode).toBe(409);
   });
 
@@ -82,5 +82,25 @@ describe('NuTech Digital E-Commerce API', () => {
 
     const notFound = await request(app).get('/unknown-route');
     expect(notFound.statusCode).toBe(404);
+  });
+
+  test('POST /api/orders rejects invalid types and limits', async () => {
+    const invalid = [
+      { productId: 1, quantity: '2', customerName: 'Budi' },
+      { productId: 1, quantity: 101, customerName: 'Budi' },
+      { productId: 1, quantity: 1, customerName: 123 },
+      { productId: 1, quantity: 1, customerName: 'a'.repeat(51) },
+    ];
+
+    for (const body of invalid) {
+      const res = await request(app).post('/api/orders').send(body);
+      expect(res.statusCode).toBe(400);
+    }
+  });
+    test('responses include security headers', async () => {
+    const res = await request(app).get('/health');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+    expect(res.headers['referrer-policy']).toBe('no-referrer');
   });
 });

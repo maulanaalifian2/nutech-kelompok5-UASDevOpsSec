@@ -58,12 +58,15 @@ function getProductById(id) {
 }
 
 function createOrder({ productId, quantity, customerName }) {
-  const qty = Number(quantity);
-  if (!Number.isInteger(qty) || qty <= 0) {
-    return { error: 'Quantity must be a positive integer', status: 400 };
+  const qty = quantity;
+  if (!Number.isInteger(qty) || qty <= 0 || qty > 100) {
+    return { error: 'Quantity must be an integer between 1 and 100', status: 400 };
   }
-  if (!customerName || String(customerName).trim().length === 0) {
+  if (typeof customerName !== 'string' || customerName.trim().length === 0) {
     return { error: 'Customer name is required', status: 400 };
+  }
+  if (customerName.trim().length > 50) {
+    return { error: 'Customer name is too long', status: 400 };
   }
 
   const product = getProductById(productId);
@@ -81,7 +84,7 @@ function createOrder({ productId, quantity, customerName }) {
     productName: product.name,
     quantity: qty,
     totalPrice: product.price * qty,
-    customerName: String(customerName).trim(),
+    customerName: customerName.trim(),
     createdAt: new Date().toISOString(),
   };
   orders.push(order);
