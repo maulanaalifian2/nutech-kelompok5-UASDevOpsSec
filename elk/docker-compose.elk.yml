@@ -43,6 +43,7 @@
     image: docker.elastic.co/beats/filebeat:8.15.0
     container_name: filebeat
     user: root
+    command: ["--strict.perms=false"]
     volumes:
       - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
