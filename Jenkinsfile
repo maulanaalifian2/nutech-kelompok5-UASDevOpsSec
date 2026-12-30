@@ -67,6 +67,11 @@ pipeline {
                 }
             }
         }
+        stage('7. Health Check Staging') {
+            steps {
+                sh 'sh ci/healthcheck.sh http://172.16.14.48:8081/health'
+            }
+        }
     }
 
     post {
