@@ -56,6 +56,17 @@ pipeline {
                 }
             }
         }
+        stage('6. Deploy Staging') {
+            steps {
+                sh 'git archive --format=tar.gz -o app.tar.gz HEAD'
+                withCredentials([sshUserPrivateKey(credentialsId: 'ansible-ssh-key', keyFileVariable: 'SSH_KEY')]) {
+                    sh '''
+                        ansible-playbook -i ansible/inventory/staging ansible/deploy.yml \
+                          --private-key "$SSH_KEY" -e image_tag="$BUILD_NUMBER"
+                    '''
+                }
+            }
+        }
     }
 
     post {

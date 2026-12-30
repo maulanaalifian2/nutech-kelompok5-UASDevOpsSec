@@ -1,0 +1,28 @@
+- name: Deploy aplikasi NuTech
+  hosts: app
+  tasks:
+    - name: Siapkan folder build
+      ansible.builtin.file:
+        path: "{{ ansible_facts['env']['HOME'] }}/builds/{{ image_tag }}"
+        state: directory
+        mode: "0755"
+
+    - name: Kirim source code
+      ansible.builtin.unarchive:
+        src: "{{ playbook_dir }}/../app.tar.gz"
+        dest: "{{ ansible_facts['env']['HOME'] }}/builds/{{ image_tag }}"
+
+    - name: Build image
+      ansible.builtin.command: >
+        docker build -t nutech-ecommerce:{{ image_tag }}
+        {{ ansible_facts['env']['HOME'] }}/builds/{{ image_tag }}
+
+    - name: Hapus container lama
+      ansible.builtin.command: docker rm -f {{ app_name }}
+      failed_when: false
+
+    - name: Jalankan container baru
+      ansible.builtin.command: >
+        docker run -d --name {{ app_name }} --restart unless-stopped
+        -p {{ app_port }}:3000 -e DEPLOY_ENV={{ deploy_env }}
+        nutech-ecommerce:{{ image_tag }}

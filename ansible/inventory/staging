@@ -1,0 +1,7 @@
+[app]
+staging-server ansible_host=172.16.14.48 ansible_port=2222 ansible_user=deploy
+
+[app:vars]
+app_name=nutech-staging
+app_port=8081
+deploy_env=staging
