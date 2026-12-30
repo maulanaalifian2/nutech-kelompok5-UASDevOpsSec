@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    parameters {
+        booleanParam(name: 'SIMULATE_PROD_FAILURE', defaultValue: false, description: 'Uji rollback')
+    }
+
     tools {
         nodejs 'NodeJS-18'
     }
@@ -88,6 +92,27 @@ pipeline {
                     '''
                 }
                 sh 'sh ci/healthcheck.sh http://172.16.14.48:8082/health'
+                script {
+                    if (params.SIMULATE_PROD_FAILURE) { error 'Simulasi kegagalan production' }
+                }
+                withCredentials([sshUserPrivateKey(credentialsId: 'ansible-ssh-key', keyFileVariable: 'SSH_KEY')]) {
+                    sh '''
+                        ansible-playbook -i ansible/inventory/production ansible/mark_good.yml \
+                          --private-key "$SSH_KEY" -e image_tag="$BUILD_NUMBER"
+                    '''
+                }
+            }
+            post {
+                failure {
+                    echo 'Deploy production gagal, menjalankan rollback'
+                    withCredentials([sshUserPrivateKey(credentialsId: 'ansible-ssh-key', keyFileVariable: 'SSH_KEY')]) {
+                        sh '''
+                            ansible-playbook -i ansible/inventory/production ansible/rollback.yml \
+                              --private-key "$SSH_KEY"
+                        '''
+                    }
+                    sh 'sh ci/healthcheck.sh http://172.16.14.48:8082/health'
+                }
             }
         }
     }

@@ -1,0 +1,8 @@
+- name: Simpan tag yang sehat
+  hosts: app
+  tasks:
+    - name: Tulis last_good_tag
+      ansible.builtin.copy:
+        content: "{{ image_tag }}"
+        dest: "{{ ansible_facts['env']['HOME'] }}/{{ app_name }}_last_good_tag"
+        mode: "0644"

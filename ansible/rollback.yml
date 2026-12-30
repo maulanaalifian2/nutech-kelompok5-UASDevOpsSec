@@ -1,0 +1,17 @@
+- name: Rollback ke versi sehat terakhir
+  hosts: app
+  tasks:
+    - name: Ambil last_good_tag
+      ansible.builtin.slurp:
+        src: "{{ ansible_facts['env']['HOME'] }}/{{ app_name }}_last_good_tag"
+      register: good
+
+    - name: Hapus container gagal
+      ansible.builtin.command: docker rm -f {{ app_name }}
+      failed_when: false
+
+    - name: Jalankan image versi sebelumnya
+      ansible.builtin.command: >
+        docker run -d --name {{ app_name }} --restart unless-stopped
+        -p {{ app_port }}:3000 -e DEPLOY_ENV={{ deploy_env }}
+        nutech-ecommerce:{{ good.content | b64decode | trim }}
