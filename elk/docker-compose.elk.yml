@@ -31,6 +31,9 @@
     image: docker.elastic.co/kibana/kibana:8.15.0
     container_name: kibana
     environment:
+      - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=nutech_kelompok5_elk_secret_key_2026
+      - XPACK_SECURITY_ENCRYPTIONKEY=nutech_kelompok5_elk_secret_key_2026
+      - XPACK_REPORTING_ENCRYPTIONKEY=nutech_kelompok5_elk_secret_key_2026
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
     ports:
       - "5601:5601"
