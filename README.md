@@ -29,3 +29,5 @@ npm test
 ```
 
 Coverage threshold dikonfigurasi minimal **70%** pada `package.json` dan menghasilkan laporan `coverage/lcov.info` untuk SonarQube.
+
+<!-- webhook test: 2027-01-02 18:13:43 -->
