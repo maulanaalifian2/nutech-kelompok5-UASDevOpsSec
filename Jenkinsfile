@@ -6,7 +6,7 @@ pipeline {
     }
 
     environment {
-        SONAR_PROJECT_KEY = 'nutech-ecommerce'
+        DISCORD_WEBHOOK = credentials('discord-webhook')
     }
 
     stages {
@@ -15,44 +15,73 @@ pipeline {
                 checkout scm
                 echo 'Source code berhasil diambil.'
             }
+            post {
+                failure {
+                    echo 'Gagal melakukan Checkout.'
+                }
+            }
         }
 
-        stage('2. Install Dependencies') {
+        stage('2. Build') {
             steps {
                 sh 'npm ci'
+                echo 'Dependencies berhasil di-install.'
+            }
+            post {
+                failure {
+                    echo 'Build atau instalasi dependencies gagal.'
+                }
             }
         }
 
-        stage('3. Unit Testing') {
+        stage('3. Unit Test') {
             steps {
-                sh 'npm test -- --runInBand'
+                sh 'npm run test:ci'
+                echo 'Unit test dan coverage berhasil.'
+            }
+            post {
+                failure {
+                    echo 'Unit test gagal atau coverage di bawah 70%.'
+                }
             }
         }
 
-        stage('4. Code Coverage') {
-            steps {
-                sh 'test -f coverage/lcov.info'
-                echo 'Laporan coverage berhasil dibuat.'
-            }
-        }
-
-        stage('5. SonarQube Analysis') {
+        stage('4. SAST - SonarQube') {
             steps {
                 script {
                     def scannerHome = tool 'SonarScanner'
 
                     withSonarQubeEnv('SonarQube') {
-                        sh """
-                            ${scannerHome}/bin/sonar-scanner \
-                            -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
-                            -Dsonar.projectName=NuTech-E-Commerce \
-                            -Dsonar.sources=src \
-                            -Dsonar.tests=tests \
-                            -Dsonar.test.inclusions=tests/**/*.test.js \
-                            -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info \
-                            -Dsonar.sourceEncoding=UTF-8
-                        """
+                        sh "${scannerHome}/bin/sonar-scanner"
                     }
+
+                    timeout(time: 5, unit: 'MINUTES') {
+                        def qualityGate = waitForQualityGate()
+
+                        if (qualityGate.status != 'OK') {
+                            error "Quality Gate gagal: ${qualityGate.status}"
+                        }
+                    }
+                }
+            }
+            post {
+                failure {
+                    echo 'SonarQube Analysis atau Quality Gate gagal.'
+                }
+            }
+        }
+
+        stage('5. Archive Artifact') {
+            steps {
+                archiveArtifacts(
+                    artifacts: 'coverage/**',
+                    fingerprint: true
+                )
+                echo 'Artifact coverage berhasil diarsipkan.'
+            }
+            post {
+                failure {
+                    echo 'Gagal mengarsipkan artifact.'
                 }
             }
         }
@@ -61,9 +90,28 @@ pipeline {
     post {
         success {
             echo 'CI Pipeline berhasil!'
+
+            discordSend(
+                description: "Build berhasil dijalankan.\nJob: ${env.JOB_NAME}\nBuild: #${env.BUILD_NUMBER}",
+                footer: 'NuTech E-Commerce - DevOpsSec UAS',
+                link: env.BUILD_URL,
+                result: 'SUCCESS',
+                title: 'Jenkins CI - SUCCESS',
+                webhookURL: env.DISCORD_WEBHOOK
+            )
         }
+
         failure {
             echo 'CI Pipeline gagal. Periksa log build.'
+
+            discordSend(
+                description: "Build gagal dijalankan.\nJob: ${env.JOB_NAME}\nBuild: #${env.BUILD_NUMBER}\nSilakan periksa Console Output.",
+                footer: 'NuTech E-Commerce - DevOpsSec UAS',
+                link: env.BUILD_URL,
+                result: 'FAILURE',
+                title: 'Jenkins CI - FAILURE',
+                webhookURL: env.DISCORD_WEBHOOK
+            )
         }
     }
 }
